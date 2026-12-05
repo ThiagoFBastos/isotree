@@ -1,5 +1,5 @@
 CPUC      = g++
-CFLAGS    = -O3 --std=c++17 -Wall -fsanitize=address
+CFLAGS    = -O3 -march=native --std=c++17 -Wall
 DEFS      =
 INCLUDES  =
 LIBDIR   = -L/usr/lib
@@ -15,6 +15,8 @@ trees: trees.cpp
 teste: teste.cpp
 	$(COMPILER) $(LINK) -o teste teste.cpp
 
+debug: CFLAGS = -O1 -g --std=c++17 -Wall -fsanitize=address
+debug: clean all
+
 clean:
-	rm trees
-	rm teste
+	rm -f trees teste
