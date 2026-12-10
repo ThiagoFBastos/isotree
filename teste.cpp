@@ -18,7 +18,7 @@ using namespace __gnu_pbds;
 using adjList = std::vector<std::vector<int>>;
 
 struct splitmix64 {
-	size_t operator()(uint64_t x) const {
+	size_t operator()(std::uint64_t x) const {
 		x += 0x9e3779b97f4a7c15ULL;
 		x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
 		x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
@@ -27,7 +27,7 @@ struct splitmix64 {
 };
 
 struct Pat {
-	uint64_t val;
+	std::uint64_t val;
 	int len;
 	bool operator<(const Pat& o) const { return val < o.val; }
 };
@@ -42,12 +42,12 @@ hash_exponential_size_policy<>,
 hash_load_check_resize_trigger
 <>, true>>;
 
-adjList getAdjList(uint64_t, int);
+adjList getAdjList(std::uint64_t, int);
 Pat treePat(const adjList&, int, int);
-uint64_t treePat(const adjList&);
-std :: pair<int, int> center(const adjList&);
+std::uint64_t treePat(const adjList&);
+std::pair<int, int> center(const adjList&);
 
-inline adjList getAdjList(uint64_t t, int n) {
+inline adjList getAdjList(std::uint64_t t, int n) {
 	adjList adj(n);
 	std::stack<int> st;
 	
@@ -142,73 +142,72 @@ Pat treePat(const adjList& adj, int u, int p) {
 	return pat;
 }
 
-inline uint64_t treePat(const adjList& adj) {
-	auto [a, b] = center(adj);
+inline std::uint64_t treePat(const adjList& adj) {
+	const auto [a, b] = center(adj);
 	if(b != -1) return std::max(treePat(adj, a, -1), treePat(adj, b, -1)).val;
 	return treePat(adj, a, -1).val;
 }
 
 constexpr int BUFFER_SIZE = 1 << 16;
 
-uint64_t buffer[BUFFER_SIZE];
+std::uint64_t buffer[BUFFER_SIZE];
 
 int main(int argc, char* argv[]) {
 	int save;
 
 	if(argc < 3 || sscanf(argv[2], "%d", &save) <= 0) {
 		std::cout << "use: ./teste <arquivo> <print=0/1>\n";
-		return 0;
+		return 1;
 	} else if(save && argc < 4) {
 		std::cout << "use: ./teste <arquivo> 1 <saida>\n";
-		return 0;
+		return 1;
 	}
 
 	std::ifstream fs(argv[1], std::ifstream::binary);
 
 	if(!fs.is_open()) {
 		std::cout << argv[1] << ": " << strerror(errno) << '\n';
-		return 0;
+		return 1;
 	}
 
 	int n, cnt_trees = 0;
-	ht<uint64_t, null_type> treeCodes;
+	ht<std::uint64_t, null_type> treeCodes;
 	std::ofstream print;
 
 	fs.read((char*)&n, sizeof(int));
 	fs.read((char*)&cnt_trees, sizeof(int));
 
-	treeCodes.resize(cnt_trees);
-
 	assert(cnt_trees > 0);
+	
+	treeCodes.resize(cnt_trees);
 	
 	if(save) {
 		print.open(argv[3], std::ofstream::binary);
 		if(!print.is_open()) {
 			std::cout << argv[3] << ": " << strerror(errno) << '\n';
-			return 0;
+			return 1;
 		}
 	}
 
 	for(int i = 0; i < cnt_trees; i += BUFFER_SIZE) {
 		const int cnt = std::min(BUFFER_SIZE, cnt_trees - i);
 
-		fs.read((char*)buffer, sizeof(uint64_t) * cnt);
+		fs.read((char*)buffer, sizeof(std::uint64_t) * cnt);
 
 		for(int j = 0; j < cnt; ++j) {
 
-			const uint64_t code = buffer[j];
+			const std::uint64_t code = buffer[j];
 
 			auto adj = getAdjList(code, n);
 
-			const uint64_t cannonical = treePat(adj, 0, -1).val;
+			const std::uint64_t cannonical = treePat(adj, 0, -1).val;
 
 			assert(code == cannonical);
-
-			treeCodes.insert(cannonical);
+			assert(treeCodes.insert(cannonical).second);
 
 			if(save) {
 				for(int v = 0; v < n; ++v) {
-					std::string A(n, '0');	
+					std::string A(n, '0');
 					for(int u : adj[v]) A[u] = '1';
 					print << A << '\n';
 				}
